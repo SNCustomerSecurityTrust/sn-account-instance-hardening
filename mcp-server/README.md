@@ -31,7 +31,7 @@ ATTACK_MAPPINGS_PATH=/path/to/attack-mappings.json npm start
 
 ## Tools
 
-- `connect_instance` — authenticate to a client's ServiceNow instance via OAuth 2.0 Client Credentials and verify connectivity (see "Connecting to a client instance" below). Does not yet fetch live scan findings — connectivity verification only.
+- `connect_instance` — authenticate to a client's ServiceNow instance via OAuth 2.0 Client Credentials and verify connectivity, using credentials injected via env (see "Connecting to a client's ServiceNow instance" below).
 - `connection_status` — report whether there's an active, non-expired connection, and to which instance, without exposing credentials.
 - `disconnect_instance` — discard the cached OAuth token.
 - `list_levels` — list the scan suites and how many checks each contains.
@@ -71,38 +71,32 @@ with ATT&CK tactic coverage and best-practice guidance per check) from
 
 ## Connecting to a client's ServiceNow instance
 
-`connect_instance` takes `instanceUrl`, `clientId`, and (optionally) `clientSecret`
-(`instanceUrl` and `clientId` fall back to the `SN_INSTANCE_URL` and `SN_CLIENT_ID`
-env vars when omitted),
-performs an OAuth 2.0 Client Credentials grant against that instance's own
-`/oauth_token.do` endpoint using a scoped integration user, and verifies the
-token with a lightweight authenticated API call. The secret is never echoed
-back, logged, or written to disk by this server, and the connection is held
-in memory only for the life of the server process.
+`connect_instance` takes **no arguments**. Credentials are injected into the
+server process at runtime and never pass through a chat transcript:
 
-**Avoid passing `clientSecret` as a tool argument in an interactive chat** —
-it will land in that conversation's transcript. Instead, supply it to the
-server process via (checked in this order):
+| Env var | Purpose |
+|---|---|
+| `SN_INSTANCE_URL` | Instance to connect to, e.g. `https://client.service-now.com` |
+| `SN_CLIENT_ID` | OAuth 2.0 client id of a scoped, **read-only** integration user |
+| `SN_CLIENT_SECRET_FILE` | Path to a mounted secret file (ESO / Vault volume). **Preferred.** |
+| `SN_CLIENT_SECRET` | Secret directly in env. Fallback; logs a stderr warning (visible in process listings). |
 
-1. `SN_CLIENT_SECRET_FILE` — path to a mounted secret file, e.g. a volume
-   populated by an External Secrets Operator / Vault Agent sidecar in
-   Kubernetes. Takes precedence over the env var below.
-2. `SN_CLIENT_SECRET` — the secret directly as an environment variable.
-3. The `clientSecret` tool argument, as a last resort.
+The file takes precedence over the env var. The server performs an OAuth 2.0
+Client Credentials grant against the instance's own `/oauth_token.do`, then
+verifies the token with one lightweight API call. The secret is never echoed,
+logged, or written to disk, and the connection lives in memory only. The
+result's `sources` field names which env var supplied each input (never the
+values). All instance access is read-only (GET).
 
-To inject all three at runtime without typing them into chat, set them in the
-MCP client's server `env` (Claude Code expands `${VAR}` from your shell, so the
-secret needn't be written into the config file):
+Example MCP client config (Claude Code expands `${VAR}` from your shell):
 
 ```json
 "env": {
   "SN_INSTANCE_URL": "https://client.service-now.com",
   "SN_CLIENT_ID": "${SN_CLIENT_ID}",
-  "SN_CLIENT_SECRET": "${SN_CLIENT_SECRET}"
+  "SN_CLIENT_SECRET_FILE": "/run/secrets/sn-client-secret"
 }
 ```
-
-Then call `connect_instance` with no arguments.
 
 ## Using this server from an MCP client (Claude Desktop/Code)
 
