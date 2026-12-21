@@ -23,6 +23,10 @@ const attackChainsPath = process.env.ATTACK_CHAINS_PATH
   ? resolve(process.env.ATTACK_CHAINS_PATH)
   : join(__dirname, "..", "data", "attack-chains.json");
 
+const artexEnumerationPath = process.env.ARTEX_ENUMERATION_PATH
+  ? resolve(process.env.ARTEX_ENUMERATION_PATH)
+  : join(__dirname, "..", "data", "artex-enumeration.json");
+
 const attackMappings = new AttackMappingsRepo(attackMappingsPath);
 const repo = new ChecksRepo(scansDir, attackMappings);
 
@@ -33,6 +37,6 @@ const server = new McpServer({
 
 registerConnectionTools(server);
 registerCheckTools(server, repo, attackMappings);
-registerLogTools(server, attackMappings, attackChainsPath);
+registerLogTools(server, attackMappings, attackChainsPath, artexEnumerationPath);
 
 await server.connect(new StdioServerTransport());

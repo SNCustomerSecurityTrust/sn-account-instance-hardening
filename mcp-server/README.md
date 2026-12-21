@@ -35,6 +35,7 @@ ATTACK_MAPPINGS_PATH=/path/to/attack-mappings.json npm start
 - `connection_status` — report whether there's an active, non-expired connection, and to which instance, without exposing credentials.
 - `analyze_logs` — read the connected instance's logs/audit tables (read-only, no row cap) and flag anomalies mapped to MITRE ATT&CK. Severity: low = single event; medium = single event on a technique that a scan check also covers; high = 2+ ordered steps of a known attack chain by one actor in the window; critical = full chain. Each finding lists `relatedChecks`. Tables the integration user can't read are reported as `unavailable`.
 - `list_attack_chains` — the chains (`data/attack-chains.json`) and log rules used by `analyze_logs`.
+- `artex_enumeration_plan` — separate from log analysis: maps each ATT&CK technique the scan checks cover to recon/enumeration-only tools in the [ARTEX](https://github.com/BaaRai/ARTEX) harness, with honest `direct`/`partial`/`none` coverage (`data/artex-enumeration.json`). Never lists exploit tools. Optional `techniques` narrows it, e.g. to techniques seen in `analyze_logs`.
 - `disconnect_instance` — discard the cached OAuth token.
 - `list_levels` — list the scan suites and how many checks each contains.
 - `list_checks` — list checks, filterable by level, category, suite, priority range, active status, keyword, ATT&CK tactic, or ATT&CK technique.

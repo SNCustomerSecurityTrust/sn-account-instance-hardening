@@ -1,0 +1,63 @@
+{
+  "_meta": {
+    "description": "Maps ATT&CK techniques (base ids) to recon/enumeration-only tools in the ARTEX pentest harness (https://github.com/BaaRai/ARTEX). Exploit-class tools (api-security, bbot loud modules, sqlmap, dalfox) are deliberately excluded.",
+    "source": "Tool names taken from ARTEX's skills/ SKILL.md files, agent/toolcatalog.go and README as read on 2026-12-21; 12 of its skills were not opened. ARTEX has no ServiceNow-, identity- or log-specific enumeration, so most identity/config techniques are 'none'.",
+    "coverage": "direct = ARTEX can enumerate the exposure this technique abuses; partial = it can enumerate related surface only; none = needs authenticated instance data ARTEX cannot enumerate."
+  },
+  "T1190": {
+    "coverage": "direct",
+    "tools": [
+      { "name": "nuclei-scan", "kind": "skill", "use": "tech fingerprinting and exposure/misconfiguration template recipes (not the DAST recipe)" },
+      { "name": "httpx", "kind": "binary", "use": "probe and fingerprint exposed web services" },
+      { "name": "bbot-recon", "kind": "skill", "use": "active-safe modules: fingerprintx, retirejs, baddns, sslcert" }
+    ]
+  },
+  "T1595": {
+    "coverage": "direct",
+    "tools": [
+      { "name": "bbot-recon", "kind": "skill", "use": "passive and active-safe modules: subdomain enumeration, dnsresolve, sslcert, robots, securitytxt" },
+      { "name": "httpx", "kind": "binary", "use": "live-host and service discovery" }
+    ]
+  },
+  "T1213": {
+    "coverage": "partial",
+    "tools": [
+      { "name": "api-recon", "kind": "skill", "use": "enumerate API endpoints, routes and client-side permission/menu tree" },
+      { "name": "katana", "kind": "binary", "use": "crawl for exposed pages and endpoints" },
+      { "name": "ffuf", "kind": "binary", "use": "path discovery only" },
+      { "name": "scopesentry", "kind": "mcp", "use": "list_assets with asset_type SensitiveResult / DirScanResult" }
+    ],
+    "note": "Finds web-reachable content; cannot enumerate ServiceNow table/ACL exposure behind authentication."
+  },
+  "T1550": {
+    "coverage": "partial",
+    "tools": [
+      { "name": "bbot-recon", "kind": "skill", "use": "oauth module (OAuth/OIDC endpoint discovery), badsecrets" }
+    ],
+    "note": "Discovers OAuth surface only; token and app-registration state is not enumerable."
+  },
+  "T1566": {
+    "coverage": "partial",
+    "tools": [
+      { "name": "bbot-recon", "kind": "skill", "use": "email-family passive modules (dnscaa, dnstlsrpt, emailformat) and baddns for spoofable/takeover-prone domains" }
+    ]
+  },
+  "T1600": {
+    "coverage": "partial",
+    "tools": [
+      { "name": "bbot-recon", "kind": "skill", "use": "sslcert" },
+      { "name": "nuclei-scan", "kind": "skill", "use": "ssl/tls misconfiguration templates" }
+    ]
+  },
+  "T1053": { "coverage": "none", "tools": [], "note": "Scheduled jobs exist only inside the instance." },
+  "T1078": { "coverage": "none", "tools": [], "note": "Account and role state requires authenticated instance data." },
+  "T1098": { "coverage": "none", "tools": [], "note": "Role and account changes are internal; use analyze_logs." },
+  "T1134": { "coverage": "none", "tools": [], "note": "Impersonation is internal; use analyze_logs." },
+  "T1484": { "coverage": "none", "tools": [], "note": "Tenant policy lives inside the instance." },
+  "T1505": { "coverage": "none", "tools": [], "note": "Server-side components are internal to the instance." },
+  "T1548": { "coverage": "none", "tools": [], "note": "Elevation controls (roles, ACLs) are internal." },
+  "T1556": { "coverage": "none", "tools": [], "note": "Authentication process configuration is internal." },
+  "T1562": { "coverage": "none", "tools": [], "note": "Security control configuration is internal." },
+  "T1563": { "coverage": "none", "tools": [], "note": "Session handling is internal." },
+  "T1565": { "coverage": "none", "tools": [], "note": "Stored data integrity is internal." }
+}

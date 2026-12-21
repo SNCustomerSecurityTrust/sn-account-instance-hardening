@@ -5,8 +5,10 @@ import type { AttackMappingsRepo } from "../attackMappings.js";
 import { runAnalysis, type Chain } from "../analysis.js";
 import { RULES } from "../rules.js";
 import { getConnectionStatus, pageTable } from "../snClient.js";
+import { enumerationPlan, loadEnumeration } from "../artex.js";
 
-export function registerLogTools(server: McpServer, mappings: AttackMappingsRepo, chainsPath: string): void {
+export function registerLogTools(server: McpServer, mappings: AttackMappingsRepo, chainsPath: string, enumerationPath: string): void {
+  const enumeration = loadEnumeration(enumerationPath);
   const { _meta, ...chains } = JSON.parse(readFileSync(chainsPath, "utf-8")) as Record<string, Chain>;
 
   server.registerTool(
@@ -61,5 +63,21 @@ export function registerLogTools(server: McpServer, mappings: AttackMappingsRepo
         return { isError: true, content: [{ type: "text", text: err instanceof Error ? err.message : String(err) }] };
       }
     },
+  );
+
+  server.registerTool(
+    "artex_enumeration_plan",
+    {
+      title: "Map exposures to ARTEX enumeration tools",
+      description:
+        "Enumeration-risk view for the ARTEX pentest harness: for each ATT&CK technique the scan checks cover, which recon/enumeration-only ARTEX tools could enumerate the exposure (coverage: direct, partial, or none). " +
+        "Recon only: it never lists exploit tools or attack steps. Pass 'techniques' (e.g. from analyze_logs findings) to narrow it. Independent of analyze_logs and needs no connection.",
+      inputSchema: {
+        techniques: z.array(z.string()).optional().describe("ATT&CK technique ids to include, e.g. ['T1078','T1098']; default all"),
+      },
+    },
+    async ({ techniques }) => ({
+      content: [{ type: "text", text: JSON.stringify(enumerationPlan(enumeration, mappings, techniques), null, 2) }],
+    }),
   );
 }
