@@ -129,6 +129,16 @@ Or run it from the container image (see below) instead of a local `node` install
 }
 ```
 
+## HTTP transport (for ARTEX and other HTTP/SSE MCP clients)
+
+stdio is the default. Set `MCP_TRANSPORT=http` to serve Streamable HTTP at
+`POST http://127.0.0.1:3000/mcp` (`MCP_HTTP_HOST`, `MCP_HTTP_PORT` to change).
+The endpoint is **unauthenticated**, so it binds loopback only and rejects
+non-loopback `Host` headers; binding elsewhere (e.g. `0.0.0.0` in a container)
+requires `MCP_HTTP_ALLOW_REMOTE=1` and an authenticating proxy in front. It runs
+stateless; the instance connection is held by the server process, not the
+HTTP session.
+
 ## Container image
 
 The image is built from the **repo root** (not from `mcp-server/`), since it

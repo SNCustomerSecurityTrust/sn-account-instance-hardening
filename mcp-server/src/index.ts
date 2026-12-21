@@ -8,6 +8,7 @@ import { AttackMappingsRepo } from "./attackMappings.js";
 import { registerConnectionTools } from "./tools/connection.js";
 import { registerCheckTools } from "./tools/checks.js";
 import { registerLogTools } from "./tools/logs.js";
+import { serveHttp } from "./http.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -30,13 +31,19 @@ const artexEnumerationPath = process.env.ARTEX_ENUMERATION_PATH
 const attackMappings = new AttackMappingsRepo(attackMappingsPath);
 const repo = new ChecksRepo(scansDir, attackMappings);
 
-const server = new McpServer({
-  name: "sn-account-instance-hardening-mcp",
-  version: "1.0.0",
-});
+function buildServer(): McpServer {
+  const server = new McpServer({
+    name: "sn-account-instance-hardening-mcp",
+    version: "1.0.0",
+  });
+  registerConnectionTools(server);
+  registerCheckTools(server, repo, attackMappings);
+  registerLogTools(server, attackMappings, attackChainsPath, artexEnumerationPath);
+  return server;
+}
 
-registerConnectionTools(server);
-registerCheckTools(server, repo, attackMappings);
-registerLogTools(server, attackMappings, attackChainsPath, artexEnumerationPath);
-
-await server.connect(new StdioServerTransport());
+if (process.env.MCP_TRANSPORT === "http") {
+  await serveHttp(buildServer);
+} else {
+  await buildServer().connect(new StdioServerTransport());
+}
