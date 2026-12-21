@@ -28,17 +28,18 @@ export async function connectInstance(instanceUrlInput: string, auth: Auth): Pro
 
   if (auth.type !== "oauth") {
     // API key (x-sn-apikey) or basic auth: no token exchange; the user's own roles bound what it can read.
-    const authHeader =
+    const authHeader: Record<string, string> =
       auth.type === "apikey"
         ? { "x-sn-apikey": auth.key }
         : { Authorization: `Basic ${Buffer.from(`${auth.user}:${auth.password}`).toString("base64")}` };
-    current = { instanceUrl, headers: { ...authHeader, Accept: "application/json" }, expiresAt: Infinity };
+    const conn: Connection = { instanceUrl, headers: { ...authHeader, Accept: "application/json" }, expiresAt: Infinity };
+    current = conn;
     const verify = await verifyConnection();
     if (!verify.ok) {
       current = null;
       return verify;
     }
-    current.buildName = verify.buildName;
+    conn.buildName = verify.buildName;
     return { ok: true, instanceUrl, buildName: verify.buildName };
   }
 
