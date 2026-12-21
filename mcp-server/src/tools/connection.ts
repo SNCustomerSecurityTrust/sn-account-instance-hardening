@@ -8,16 +8,16 @@ export function registerConnectionTools(server: McpServer): void {
     {
       title: "Connect to a ServiceNow instance",
       description:
-        "Authenticate to the ServiceNow instance configured on this server using an OAuth 2.0 Client Credentials grant, and verify connectivity. " +
-        "Takes no arguments: the instance URL, client id and client secret are injected at runtime by the server's environment (SN_INSTANCE_URL, SN_CLIENT_ID, and SN_CLIENT_SECRET_FILE (preferred, a mounted secret file) or SN_CLIENT_SECRET), so credentials never pass through a chat transcript. " +
-        "The secret is sent only to that instance's own /oauth_token.do endpoint over HTTPS, and is never echoed back, logged, or written to disk. All later calls are read-only GETs.",
+        "Authenticate to the ServiceNow instance configured on this server (OAuth 2.0 Client Credentials, or an inbound REST API key) and verify connectivity. " +
+        "Takes no arguments: credentials are injected at runtime by the server's environment (SN_INSTANCE_URL plus either SN_API_KEY[_FILE], or SN_CLIENT_ID and SN_CLIENT_SECRET[_FILE]; the _FILE form is a mounted secret and preferred), so they never pass through a chat transcript. " +
+        "Secrets are sent only to that instance over HTTPS and are never echoed back, logged, or written to disk. All later calls are read-only GETs.",
       inputSchema: {},
     },
     async () => {
       const { config, error } = resolveConnectionConfig();
       if (!config) return { isError: true, content: [{ type: "text", text: error ?? "Connection not configured." }] };
       for (const w of config.warnings) console.error(`warning: ${w}`);
-      const result = await connectInstance(config.instanceUrl, config.clientId, config.secret);
+      const result = await connectInstance(config.instanceUrl, config.auth);
       if (!result.ok) {
         return { isError: true, content: [{ type: "text", text: `Connection failed: ${result.error}` }] };
       }

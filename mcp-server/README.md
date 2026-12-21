@@ -80,13 +80,20 @@ server process at runtime and never pass through a chat transcript:
 | Env var | Purpose |
 |---|---|
 | `SN_INSTANCE_URL` | Instance to connect to, e.g. `https://client.service-now.com` |
-| `SN_CLIENT_ID` | OAuth 2.0 client id of a scoped, **read-only** integration user |
-| `SN_CLIENT_SECRET_FILE` | Path to a mounted secret file (ESO / Vault volume). **Preferred.** |
-| `SN_CLIENT_SECRET` | Secret directly in env. Fallback; logs a stderr warning (visible in process listings). |
+| `SN_API_KEY_FILE` / `SN_API_KEY` | **API key auth:** inbound REST API key, sent as `x-sn-apikey`. |
+| `SN_CLIENT_ID` | **OAuth auth:** client id of a scoped, **read-only** integration user |
+| `SN_CLIENT_SECRET_FILE` / `SN_CLIENT_SECRET` | **OAuth auth:** client secret |
 
-The file takes precedence over the env var. The server performs an OAuth 2.0
-Client Credentials grant against the instance's own `/oauth_token.do`, then
-verifies the token with one lightweight API call. The secret is never echoed,
+Configure exactly one method: an API key, or a client id plus secret (setting
+both is an error). For each secret, the `_FILE` form (a mounted secret, e.g. an
+ESO / Vault volume) is preferred and takes precedence; the plain env var is a
+fallback that logs a stderr warning (visible in process listings). API keys
+need an API key auth profile on the instance's Table API, and the key's user
+should hold only read roles; they have no expiry, so rotate them on a schedule.
+
+The server performs an OAuth 2.0
+Client Credentials grant against the instance's own `/oauth_token.do` (OAuth
+mode), then verifies access with one lightweight API call. The secret is never echoed,
 logged, or written to disk, and the connection lives in memory only. The
 result's `sources` field names which env var supplied each input (never the
 values). All instance access is read-only (GET).
