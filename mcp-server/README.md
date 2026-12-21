@@ -154,16 +154,25 @@ Run it as an MCP client would (stdio, so `-i` is required; no port to publish):
 docker run --rm -i sn-hardening-mcp
 ```
 
-To connect to a client's ServiceNow instance from the container, mount a
-secret file and point `SN_CLIENT_SECRET_FILE` at it (the ESO/Vault-volume
-pattern — see above), or pass `SN_CLIENT_SECRET` as an env var:
+To connect to a client's ServiceNow instance, mount the secret file and pass
+the non-secret settings as env vars. For HTTP/SSE clients such as ARTEX, publish
+the port on loopback only:
 
 ```bash
-docker run --rm -i \
+docker run --rm \
   -v /path/to/secret:/run/secrets/sn-client-secret:ro \
+  -e SN_INSTANCE_URL=https://client.service-now.com \
+  -e SN_CLIENT_ID=<client-id> \
   -e SN_CLIENT_SECRET_FILE=/run/secrets/sn-client-secret \
+  -e MCP_TRANSPORT=http -e MCP_HTTP_HOST=0.0.0.0 -e MCP_HTTP_ALLOW_REMOTE=1 \
+  -p 127.0.0.1:3000:3000 \
   sn-hardening-mcp
 ```
+
+(`MCP_HTTP_ALLOW_REMOTE=1` is needed because the container binds `0.0.0.0`; the
+`127.0.0.1:` in `-p` is what keeps it reachable from your machine only. Note the
+loopback `Host` check does not apply when bound to `0.0.0.0`, so keep the port
+unpublished to other hosts.)
 
 The image runs as a non-root user, builds in a separate stage from devDependencies
 (so the shipped image has no TypeScript/build tooling), and bakes in the
