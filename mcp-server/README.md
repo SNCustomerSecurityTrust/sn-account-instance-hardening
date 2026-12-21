@@ -71,7 +71,9 @@ with ATT&CK tactic coverage and best-practice guidance per check) from
 
 ## Connecting to a client's ServiceNow instance
 
-`connect_instance` takes `instanceUrl`, `clientId`, and (optionally) `clientSecret`,
+`connect_instance` takes `instanceUrl`, `clientId`, and (optionally) `clientSecret`
+(`instanceUrl` and `clientId` fall back to the `SN_INSTANCE_URL` and `SN_CLIENT_ID`
+env vars when omitted),
 performs an OAuth 2.0 Client Credentials grant against that instance's own
 `/oauth_token.do` endpoint using a scoped integration user, and verifies the
 token with a lightweight authenticated API call. The secret is never echoed
@@ -87,6 +89,20 @@ server process via (checked in this order):
    Kubernetes. Takes precedence over the env var below.
 2. `SN_CLIENT_SECRET` — the secret directly as an environment variable.
 3. The `clientSecret` tool argument, as a last resort.
+
+To inject all three at runtime without typing them into chat, set them in the
+MCP client's server `env` (Claude Code expands `${VAR}` from your shell, so the
+secret needn't be written into the config file):
+
+```json
+"env": {
+  "SN_INSTANCE_URL": "https://client.service-now.com",
+  "SN_CLIENT_ID": "${SN_CLIENT_ID}",
+  "SN_CLIENT_SECRET": "${SN_CLIENT_SECRET}"
+}
+```
+
+Then call `connect_instance` with no arguments.
 
 ## Using this server from an MCP client (Claude Desktop/Code)
 

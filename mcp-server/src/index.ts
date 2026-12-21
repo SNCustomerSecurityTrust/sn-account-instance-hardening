@@ -59,8 +59,16 @@ server.registerTool(
       "To avoid typing the secret into a chat transcript, omit 'clientSecret' and instead either (a) mount it as a file (e.g. from an External Secrets Operator / Vault-injected volume) and set SN_CLIENT_SECRET_FILE to that file's path, or (b) set the SN_CLIENT_SECRET environment variable directly, on the process running this MCP server. SN_CLIENT_SECRET_FILE takes precedence over SN_CLIENT_SECRET when both are set. " +
       "Currently this only establishes and verifies the connection (e.g. for an MCP client to confirm credentials work) — it does not yet fetch live scan findings from the instance.",
     inputSchema: {
-      instanceUrl: z.string().min(1).describe("e.g. 'https://your-instance.service-now.com' (scheme optional)"),
-      clientId: z.string().min(1).describe("OAuth 2.0 client id of a scoped integration user/application registry entry"),
+      instanceUrl: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("e.g. 'https://your-instance.service-now.com' (scheme optional). Defaults to the SN_INSTANCE_URL env var."),
+      clientId: z
+        .string()
+        .min(1)
+        .optional()
+        .describe("OAuth 2.0 client id of a scoped integration user/application registry entry. Defaults to the SN_CLIENT_ID env var."),
       clientSecret: z
         .string()
         .optional()
@@ -70,11 +78,19 @@ server.registerTool(
     },
   },
   async ({ instanceUrl, clientId, clientSecret }) => {
+    const url = instanceUrl ?? process.env.SN_INSTANCE_URL;
+    const id = clientId ?? process.env.SN_CLIENT_ID;
+    if (!url) {
+      return { isError: true, content: [{ type: "text", text: "No instance URL. Pass 'instanceUrl' or set SN_INSTANCE_URL." }] };
+    }
+    if (!id) {
+      return { isError: true, content: [{ type: "text", text: "No client id. Pass 'clientId' or set SN_CLIENT_ID." }] };
+    }
     const { secret, error } = resolveClientSecret(clientSecret);
     if (!secret) {
       return { isError: true, content: [{ type: "text", text: error ?? "No client secret available." }] };
     }
-    const result = await connectInstance(instanceUrl, clientId, secret);
+    const result = await connectInstance(url, id, secret);
     if (!result.ok) {
       return { isError: true, content: [{ type: "text", text: `Connection failed: ${result.error}` }] };
     }
