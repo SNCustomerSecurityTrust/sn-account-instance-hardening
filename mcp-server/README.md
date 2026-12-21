@@ -33,6 +33,8 @@ ATTACK_MAPPINGS_PATH=/path/to/attack-mappings.json npm start
 
 - `connect_instance` — authenticate to a client's ServiceNow instance via OAuth 2.0 Client Credentials and verify connectivity, using credentials injected via env (see "Connecting to a client's ServiceNow instance" below).
 - `connection_status` — report whether there's an active, non-expired connection, and to which instance, without exposing credentials.
+- `analyze_logs` — read the connected instance's logs/audit tables (read-only, no row cap) and flag anomalies mapped to MITRE ATT&CK. Severity: low = single event; medium = single event on a technique that a scan check also covers; high = 2+ ordered steps of a known attack chain by one actor in the window; critical = full chain. Each finding lists `relatedChecks`. Tables the integration user can't read are reported as `unavailable`.
+- `list_attack_chains` — the chains (`data/attack-chains.json`) and log rules used by `analyze_logs`.
 - `disconnect_instance` — discard the cached OAuth token.
 - `list_levels` — list the scan suites and how many checks each contains.
 - `list_checks` — list checks, filterable by level, category, suite, priority range, active status, keyword, ATT&CK tactic, or ATT&CK technique.

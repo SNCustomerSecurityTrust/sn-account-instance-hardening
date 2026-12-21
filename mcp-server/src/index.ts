@@ -7,6 +7,7 @@ import { ChecksRepo } from "./checks.js";
 import { AttackMappingsRepo } from "./attackMappings.js";
 import { registerConnectionTools } from "./tools/connection.js";
 import { registerCheckTools } from "./tools/checks.js";
+import { registerLogTools } from "./tools/logs.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -18,6 +19,10 @@ const attackMappingsPath = process.env.ATTACK_MAPPINGS_PATH
   ? resolve(process.env.ATTACK_MAPPINGS_PATH)
   : join(__dirname, "..", "data", "attack-mappings.json");
 
+const attackChainsPath = process.env.ATTACK_CHAINS_PATH
+  ? resolve(process.env.ATTACK_CHAINS_PATH)
+  : join(__dirname, "..", "data", "attack-chains.json");
+
 const attackMappings = new AttackMappingsRepo(attackMappingsPath);
 const repo = new ChecksRepo(scansDir, attackMappings);
 
@@ -28,5 +33,6 @@ const server = new McpServer({
 
 registerConnectionTools(server);
 registerCheckTools(server, repo, attackMappings);
+registerLogTools(server, attackMappings, attackChainsPath);
 
 await server.connect(new StdioServerTransport());

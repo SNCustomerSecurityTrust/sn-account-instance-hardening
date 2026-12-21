@@ -1,0 +1,15 @@
+{
+  "_meta": {
+    "description": "Known multi-step attack chains expressed as ordered rule ids from src/rules.ts. A chain fires per actor when steps appear in order within the analysis window: 2+ steps = high, all steps = critical."
+  },
+  "valid-account-escalation": {
+    "title": "Credential attack to privilege escalation",
+    "steps": ["failed-login-burst", "role-grant", "impersonation"],
+    "techniques": ["T1110", "T1098", "T1134"]
+  },
+  "persistence-via-platform-code": {
+    "title": "Weakened access controls to persistent platform code",
+    "steps": ["acl-change", "script-change", "new-scheduled-job"],
+    "techniques": ["T1562", "T1546", "T1053"]
+  }
+}

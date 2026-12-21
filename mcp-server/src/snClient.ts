@@ -114,6 +114,34 @@ async function verifyConnection(): Promise<ConnectResult> {
   return { ok: true, buildName: json.result?.[0]?.value };
 }
 
+export class TableUnavailableError extends Error {}
+
+// Read-only: the only instance access beyond the OAuth token request is GET on the Table API.
+// No row cap: pages until the table query is exhausted, so volume is bounded by the caller's query.
+export async function* pageTable(table: string, query: string, fields: string[], pageSize = 1000): AsyncGenerator<Record<string, string>> {
+  if (!current) throw new Error("Not connected. Call connect_instance first.");
+  if (Date.now() >= current.expiresAt) throw new Error("OAuth token expired. Call connect_instance again.");
+
+  for (let offset = 0; ; offset += pageSize) {
+    const params = new URLSearchParams({
+      sysparm_query: query,
+      sysparm_fields: fields.join(","),
+      sysparm_limit: String(pageSize),
+      sysparm_offset: String(offset),
+      sysparm_display_value: "false",
+    });
+    const res = await fetch(`${current.instanceUrl}/api/now/table/${table}?${params}`, {
+      headers: { Authorization: `${current.tokenType} ${current.accessToken}`, Accept: "application/json" },
+    });
+    if (res.status === 403 || res.status === 404) throw new TableUnavailableError(`${table}: HTTP ${res.status}`);
+    if (!res.ok) throw new Error(`${table}: HTTP ${res.status} ${res.statusText}: ${truncate(await res.text().catch(() => ""))}`);
+    const { result } = (await res.json()) as { result?: Record<string, string>[] };
+    if (!result?.length) return;
+    yield* result;
+    if (result.length < pageSize) return;
+  }
+}
+
 export function getConnectionStatus(): { connected: boolean; instanceUrl?: string; buildName?: string; expiresAt?: string; expired?: boolean } {
   if (!current) return { connected: false };
   return {
