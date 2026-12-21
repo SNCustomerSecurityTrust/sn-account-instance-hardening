@@ -3,7 +3,7 @@ import type { Auth } from "./config.js";
 interface Connection {
   instanceUrl: string;
   headers: Record<string, string>;
-  expiresAt: number; // Infinity for API keys, which have no token lifetime
+  expiresAt: number; // Infinity for API key / basic auth, which have no token lifetime
   buildName?: string;
 }
 
@@ -26,9 +26,13 @@ export interface ConnectResult {
 export async function connectInstance(instanceUrlInput: string, auth: Auth): Promise<ConnectResult> {
   const instanceUrl = normalizeInstanceUrl(instanceUrlInput);
 
-  if (auth.type === "apikey") {
-    // Inbound REST API key (x-sn-apikey); the key's own roles bound what it can read.
-    current = { instanceUrl, headers: { "x-sn-apikey": auth.key, Accept: "application/json" }, expiresAt: Infinity };
+  if (auth.type !== "oauth") {
+    // API key (x-sn-apikey) or basic auth: no token exchange; the user's own roles bound what it can read.
+    const authHeader =
+      auth.type === "apikey"
+        ? { "x-sn-apikey": auth.key }
+        : { Authorization: `Basic ${Buffer.from(`${auth.user}:${auth.password}`).toString("base64")}` };
+    current = { instanceUrl, headers: { ...authHeader, Accept: "application/json" }, expiresAt: Infinity };
     const verify = await verifyConnection();
     if (!verify.ok) {
       current = null;

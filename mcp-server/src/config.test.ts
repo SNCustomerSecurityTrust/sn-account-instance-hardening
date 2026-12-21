@@ -50,3 +50,11 @@ test("API key together with any OAuth setting is rejected", () => {
   assert.match(resolveConnectionConfig({ ...oauth, SN_API_KEY: "k" }).error!, /exactly one/);
   assert.match(resolveConnectionConfig({ ...base, SN_API_KEY: "k", SN_CLIENT_SECRET: "s" }).error!, /exactly one/);
 });
+
+test("basic auth: needs user and password, always warns, and excludes other methods", () => {
+  const ok = resolveConnectionConfig({ ...base, SN_BASIC_USER: "u", SN_BASIC_PASSWORD_FILE: secretFile("p\n") });
+  assert.deepEqual(ok.config!.auth, { type: "basic", user: "u", password: "p" });
+  assert.match(ok.config!.warnings.join(), /testing only/);
+  assert.match(resolveConnectionConfig({ ...base, SN_BASIC_USER: "u" }).error!, /both/);
+  assert.match(resolveConnectionConfig({ ...base, SN_BASIC_USER: "u", SN_BASIC_PASSWORD: "p", SN_API_KEY: "k" }).error!, /exactly one/);
+});

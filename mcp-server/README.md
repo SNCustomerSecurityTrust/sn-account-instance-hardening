@@ -83,9 +83,10 @@ server process at runtime and never pass through a chat transcript:
 | `SN_API_KEY_FILE` / `SN_API_KEY` | **API key auth:** inbound REST API key, sent as `x-sn-apikey`. |
 | `SN_CLIENT_ID` | **OAuth auth:** client id of a scoped, **read-only** integration user |
 | `SN_CLIENT_SECRET_FILE` / `SN_CLIENT_SECRET` | **OAuth auth:** client secret |
+| `SN_BASIC_USER` + `SN_BASIC_PASSWORD_FILE` / `SN_BASIC_PASSWORD` | **Basic auth, testing only** (always logs a warning) |
 
-Configure exactly one method: an API key, or a client id plus secret (setting
-both is an error). For each secret, the `_FILE` form (a mounted secret, e.g. an
+Configure exactly one method: an API key, a client id plus secret, or basic
+auth (setting more than one is an error). For each secret, the `_FILE` form (a mounted secret, e.g. an
 ESO / Vault volume) is preferred and takes precedence; the plain env var is a
 fallback that logs a stderr warning (visible in process listings). API keys
 need an API key auth profile on the instance's Table API, and the key's user
